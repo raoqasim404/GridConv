@@ -10,11 +10,13 @@ function MetricCard({ item, index }) {
   const tilt = useTilt(5)
   const reveal = useReveal()
   const value = useCountUp(item.value ?? 0, { decimals: item.decimals ?? 0, duration: 1400 + index * 160 })
-  const display = item.text
-    ? item.text
-    : item.pad
-    ? String(Math.round(value)).padStart(2, '0')
-    : `${index === 0 ? value.toFixed(2) : value.toFixed(item.decimals ?? 0)}`
+  const fmt = (n) =>
+    new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: item.decimals ?? 0,
+      maximumFractionDigits: item.decimals ?? 0,
+      signDisplay: 'never',
+    }).format(Math.abs(n))
+  const display = item.text ? item.text : item.pad ? String(Math.round(Math.abs(value))).padStart(2, '0') : fmt(value)
 
   return (
     <div ref={reveal}>
