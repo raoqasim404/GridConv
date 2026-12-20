@@ -1,3 +1,27 @@
+# GridConv: Distributed Training Demo and AI Search Extension
+
+This repository contains the GridConv PyTorch MNIST training demonstration, the Parallax frontend, and a small AI-course search extension for training-configuration selection. The original project focus remains single-GPU versus DDP + AMP training; the added Hill Climbing and Genetic Algorithm module is a separately labeled configuration-optimization exercise, not a replacement for the training pipeline.
+
+## Latest project deliverables
+
+- `deliverables/GridConv-AI-Project-Presentation.pptx` — project presentation and demo checklist.
+- `deliverables/GridConv-Roman-Urdu-Guide.docx` — concise Roman Urdu project explanation, complexity, limitations, scaling plan, and viva Q&A.
+- `deliverables/GridConv-AI-Project-Package.zip` — source, frontend, tests, and submission docs.
+- `ai_optimizer.py` — Hill Climbing, Genetic Algorithm, and exhaustive baseline over a 16-state configuration space. Its default objective is a **synthetic proxy**, not measured GPU performance.
+
+Run the extension and tests from the repository root:
+
+```bash
+python ai_optimizer.py --algorithm hill
+python ai_optimizer.py --algorithm ga
+python ai_optimizer.py --algorithm exhaustive
+python -m unittest -v
+```
+
+Run the frontend from `frontend/` with `npm ci && npm run dev`. The frontend is an explanatory visualization; it does not launch training or report live cluster telemetry. For real performance claims, substitute repeated, controlled hardware measurements for the synthetic proxy and document the machine, model, dataset, and run conditions.
+
+---
+
 # A Demo of training with DDP
 
 \[ English | [中文](README_zh.md) \]
