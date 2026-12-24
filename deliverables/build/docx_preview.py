@@ -18,9 +18,10 @@ from docx import Document
 from docx.shared import Emu
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCX = ROOT / "GridConv-Technical-Report.docx"
-OUT = ROOT / "preview-docx"
-OUT.mkdir(exist_ok=True)
+import sys
+DOCX = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "GridConv-Technical-Report.docx"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "preview-docx"
+OUT.mkdir(parents=True, exist_ok=True)
 
 DPI = 110
 PX_IN = DPI
@@ -143,7 +144,16 @@ def is_bold(el):
 
 
 def main():
+    global _margin_l, _margin_r, _margin_t, _margin_b, _content_w, _page_w, _page_h
     doc = Document(DOCX)
+    _sec = doc.sections[0]
+    _page_w = _sec.page_width / 914400.0
+    _page_h = _sec.page_height / 914400.0
+    _margin_l = _sec.left_margin / 914400.0
+    _margin_r = _sec.right_margin / 914400.0
+    _margin_t = _sec.top_margin / 914400.0
+    _margin_b = _sec.bottom_margin / 914400.0
+    _content_w = _page_w - _margin_l - _margin_r
     body = doc.element.body
 
     pages = []
@@ -281,28 +291,41 @@ def main():
             if total > _content_w + 0.01:
                 overflow_notes.append(f"table too wide: {total:.2f}in vs {_content_w:.2f}in")
 
-            # padding + font
+            # padding + font defaults
             pad = 0.07
             fs = 9.0 if len(t.rows) > 1 else 9.5
-            font = fnt("body", fs)
 
             row_heights = []
             row_lines = []
-            for row in t.rows:
-                cells_lines = []
+            for ri_, row in enumerate(t.rows):
+                cells_paras = []
                 hmax = 0
                 for i, cell in enumerate(row.cells):
-                    txt = cell.text.rstrip()
-                    is_mono = any((r.font.name == "Consolas") for p_ in cell.paragraphs for r in p_.runs)
-                    f_use = fnt("mono" if is_mono else "body", fs)
                     avail = (widths_in[i] - 2 * pad) * PX_IN
-                    lines = []
-                    for seg in txt.split("\n"):
-                        lines.extend(wrap(pg.d, seg, f_use, avail, preserve=(is_mono and len(t.columns) == 1)))
-                    h = len(lines) * fs * DPI / 72 * 1.32 + 2 * pad * PX_IN
-                    hmax = max(hmax, h)
-                    cells_lines.append((lines, f_use, avail))
-                row_lines.append(cells_lines)
+                    plines = []
+                    cell_h = 0.0
+                    for p_ in cell.paragraphs:
+                        txt_p = p_.text.rstrip()
+                        if not txt_p:
+                            continue
+                        r0 = p_.runs[0] if p_.runs else None
+                        sz_p = size_of(r0, fs)
+                        col_p = rgbof(r0, "#14161C" if ri_ == 0 else "#333640")
+                        mono_p = bool(r0 is not None and r0.font.name == "Consolas")
+                        bold_p = is_bold(r0) if r0 is not None else False
+                        f_p = fnt("mono" if mono_p else "body", sz_p, bold_p)
+                        # keep indentation of code lines, but always wrap prose
+                        preserve_p = mono_p and len(t.columns) == 1 and txt_p[:1].isspace()
+                        seg_lines = []
+                        for seg in txt_p.split("\n"):
+                            seg_lines.extend(wrap(pg.d, seg, f_p, avail, preserve=preserve_p))
+                        lh_p = sz_p * DPI / 72 * 1.32
+                        cell_h += len(seg_lines) * lh_p
+                        plines.append((seg_lines, f_p, col_p, lh_p))
+                    cell_h += 2 * pad * PX_IN
+                    hmax = max(hmax, cell_h)
+                    cells_paras.append(plines)
+                row_lines.append(cells_paras)
                 row_heights.append(hmax)
 
             total_h = sum(row_heights) + 6
@@ -323,15 +346,12 @@ def main():
                             fill = "#" + v
                     if fill:
                         pg.d.rectangle([x, y, x + wpx, y + h], fill=fill)
-                    lines, f_use, avail = row_lines[ri][ci]
+                    plines = row_lines[ri][ci]
                     ty = y + pad * PX_IN
-                    bold = (ri == 0 and len(t.rows) > 1)
-                    if bold:
-                        f_use = fnt("body", fs, True)
-                    for ln in lines:
-                        pg.d.text((x + pad * PX_IN, ty), ln, font=f_use,
-                                  fill="#14161C" if ri == 0 else "#333640")
-                        ty += fs * DPI / 72 * 1.32
+                    for seg_lines, f_p, col_p, lh_p in plines:
+                        for ln in seg_lines:
+                            pg.d.text((x + pad * PX_IN, ty), ln, font=f_p, fill=col_p)
+                            ty += lh_p
                     # bottom rule
                     pg.d.line([(x, y + h), (x + wpx, y + h)], fill="#D8DAE0", width=1)
                     x += wpx
