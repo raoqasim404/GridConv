@@ -34,6 +34,7 @@ _margin_r = 1.0
 _margin_t = 0.95
 _margin_b = 0.9
 _content_w = _page_w - _margin_l - _margin_r
+_footer_prefix = "GridConv  ·  Distributed Training with DDP + AMP"
 
 _fc = {}
 
@@ -105,7 +106,7 @@ class Page:
 
     def footer(self):
         f = fnt("body", 8)
-        txt = f"GridConv  ·  Distributed Training with DDP + AMP          {self.n}"
+        txt = f"{_footer_prefix}          {self.n}"
         w = self.d.textlength(txt, font=f)
         self.d.text(((self.img.width - w) / 2, self.img.height - 0.62 * PX_IN),
                     txt, font=f, fill="#8A8F9C")
@@ -145,7 +146,14 @@ def is_bold(el):
 
 def main():
     global _margin_l, _margin_r, _margin_t, _margin_b, _content_w, _page_w, _page_h
+    global _footer_prefix
     doc = Document(DOCX)
+    try:
+        _ft = doc.sections[0].footer.paragraphs[0].text.strip()
+        if _ft:
+            _footer_prefix = _ft
+    except Exception:
+        pass
     _sec = doc.sections[0]
     _page_w = _sec.page_width / 914400.0
     _page_h = _sec.page_height / 914400.0

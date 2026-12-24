@@ -15,6 +15,12 @@ class SearchTests(unittest.TestCase):
         self.assertLessEqual(exhaustive_search().score, genetic_search().score)
     def test_ga_reproducible(self):
         self.assertEqual(genetic_search(), genetic_search())
+    def test_local_and_global_search_agree_with_exhaustive(self):
+        optimum = exhaustive_search()
+        self.assertEqual(optimum.config, (64, 4))
+        for result in (hill_climb(), genetic_search()):
+            self.assertEqual(result.config, optimum.config)
+            self.assertAlmostEqual(result.score, optimum.score, places=9)
 
 if __name__ == '__main__':
     unittest.main()
