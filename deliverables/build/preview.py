@@ -26,9 +26,9 @@ from PIL import Image, ImageDraw, ImageFont
 from lxml import etree
 
 ROOT = Path(__file__).resolve().parent.parent
-PPTX = ROOT / "GridConv-Parallax-Deck.pptx"
-OUT = ROOT / "preview"
-OUT.mkdir(exist_ok=True)
+PPTX = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "GridConv-Parallax-Deck.pptx"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "preview"
+OUT.mkdir(parents=True, exist_ok=True)
 
 NS = {
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
